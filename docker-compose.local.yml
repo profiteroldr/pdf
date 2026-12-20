@@ -1,5 +1,21 @@
-# Yalnızca yerel bilgisayarda: API'yi http://localhost:8000 adresine açar.
+# Yalnızca kendi bilgisayarında denemek için. Coolify bu dosyayı kullanmaz.
+#   docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
+# Sonra http://localhost:8000 adresini açıp ilk yönetici hesabını oluşturun.
+# İsterseniz .env dosyasında YEREL_SIFRE ve YEREL_ANAHTAR değerlerini değiştirebilirsiniz.
+
 services:
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${YEREL_SIFRE:-yerel-gelistirme-sifresi}
+
   api:
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "8000:8000"
+    environment:
+      - SECRET_KEY=${YEREL_ANAHTAR:-yerel-gelistirme-anahtari-yalnizca-test-icin-0000}
+      - DATABASE_URL=postgresql+psycopg://tarama:${YEREL_SIFRE:-yerel-gelistirme-sifresi}@postgres:5432/tarama
+
+  worker:
+    environment:
+      - SECRET_KEY=${YEREL_ANAHTAR:-yerel-gelistirme-anahtari-yalnizca-test-icin-0000}
+      - DATABASE_URL=postgresql+psycopg://tarama:${YEREL_SIFRE:-yerel-gelistirme-sifresi}@postgres:5432/tarama

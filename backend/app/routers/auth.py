@@ -3,17 +3,19 @@
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request, status
-from sqlalchemy import select
+from sqlalchemy import func, select, text
 
 from app import ratelimit
 from app.config import get_settings
 from app.deps import DB, CurrentUser, user_from_token
-from app.models import User
+from app.models import Role, User
 from app.schemas import (
     ChangePasswordIn,
     LoginIn,
     MediaToken,
     RefreshIn,
+    SetupIn,
+    SetupStatus,
     TokenOut,
     UserOut,
 )
@@ -82,3 +84,34 @@ def media_token(user: CurrentUser) -> MediaToken:
         token=create_token(user.id, user.token_version, "media"),
         expires_in=MEDIA_TOKEN_HOURS * 3600,
     )
+
+
+# ---------------------------------------------------------------- ilk kurulum
+
+
+@router.get("/setup", response_model=SetupStatus)
+def setup_status(db: DB) -> SetupStatus:
+    """Sistemde hiç kullanıcı yoksa panel ilk yönetici formunu gösterir."""
+    return SetupStatus(needed=not db.scalar(select(func.count()).select_from(User)))
+
+
+@router.post("/setup", response_model=TokenOut, status_code=status.HTTP_201_CREATED)
+def setup(data: SetupIn, db: DB) -> TokenOut:
+    """İlk yönetici hesabını oluşturur. Yalnızca hiç kullanıcı yokken çalışır.
+
+    Tablo kilitlenir; aynı anda iki istek gelse de yalnızca biri yönetici olur.
+    """
+    db.execute(text("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE"))
+    if db.scalar(select(func.count()).select_from(User)):
+        db.rollback()
+        raise HTTPException(status.HTTP_409_CONFLICT, "Kurulum zaten tamamlanmış. Giriş yapın.")
+    user = User(
+        email=data.email,
+        full_name=data.full_name.strip(),
+        password_hash=hash_password(data.password),
+        role=Role.ADMIN,
+        last_login_at=datetime.now(UTC),
+    )
+    db.add(user)
+    db.commit()
+    return _tokens(user)

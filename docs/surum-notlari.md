@@ -1,5 +1,13 @@
 # Sürüm notları
 
+## 1.1.0 — Basit kurulum
+
+- Coolify'da **ortam değişkeni girmeden** kurulum: veritabanı şifresi ve gizli anahtar Coolify
+  tarafından otomatik üretilir, alan adı otomatik atanır ve 8000 portuna yönlendirilir.
+- Yönetici hesabı, site ilk açıldığında panelden oluşturulur (**İlk kurulum** ekranı).
+- OCR dilleri imaja hazır gelir: Türkçe, İngilizce, Almanca, Fransızca, Arapça. Derleme ayarı gerekmez.
+- Yerel deneme tek komutla, `.env` dosyası olmadan çalışır.
+
 ## 1.0.1
 
 - Coolify kurulumu adım adım yazıldı: her ortam değişkeni için ne yazılacağı ve Runtime / Buildtime /

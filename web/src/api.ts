@@ -261,6 +261,22 @@ export async function login(email: string, password: string) {
   await ensureMediaToken(true);
 }
 
+/** Sistemde hiç kullanıcı yoksa true döner (ilk kurulum). */
+export async function setupNeeded(): Promise<boolean> {
+  const r = await api<{ needed: boolean }>("/auth/setup", { auth: false });
+  return r.needed;
+}
+
+/** İlk yönetici hesabını oluşturur ve oturum açar. */
+export async function setupAdmin(fullName: string, email: string, password: string) {
+  const t = await api<{ access_token: string; refresh_token: string }>("/auth/setup", {
+    json: { full_name: fullName, email, password },
+    auth: false,
+  });
+  saveSession({ access: t.access_token, refresh: t.refresh_token });
+  await ensureMediaToken(true);
+}
+
 export function logout() {
   saveSession(null);
 }

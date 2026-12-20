@@ -18,8 +18,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     WEB_DIR=/app/web
 
-# OCR dilleri: başka dil gerekirse derlerken ekleyin, ör. --build-arg OCR_LANGS="tur eng deu ara"
-ARG OCR_LANGS="tur eng"
+# OCR dilleri (Türkçe, İngilizce, Almanca, Fransızca, Arapça). Başka dil için bu listeye ekleyin.
+ARG OCR_LANGS="tur eng deu fra ara"
 # INSTALL_DEV=1 yalnızca test imajı için (docker-compose.test.yml).
 ARG INSTALL_DEV=0
 

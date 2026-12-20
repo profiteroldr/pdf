@@ -31,12 +31,16 @@ tasarlandı ve tamamen kendi sunucunuzda çalışır.
 
 ## Hızlı başlangıç
 
+**Coolify:** Depoyu Docker Compose olarak ekle → Deploy → açılan adreste yönetici hesabını oluştur.
+Ortam değişkeni girmen gerekmez (ayrıntılar: [docs/kurulum.md](docs/kurulum.md)).
+
+**Yerelde:**
+
 ```bash
-cp .env.example .env     # POSTGRES_PASSWORD, SECRET_KEY ve ilk yönetici bilgilerini doldurun
 docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 ```
 
-Tarayıcıda `http://localhost:8000` adresini açıp ilk yönetici bilgileriyle giriş yapın.
+`http://localhost:8000` adresini açıp yönetici hesabını oluştur.
 
 ## Belgeler
 

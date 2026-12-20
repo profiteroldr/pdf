@@ -2,6 +2,10 @@
 
 ## Giriş
 
+**İlk açılış:** Sistem kurulduktan sonra adres ilk kez açıldığında **İlk kurulum** ekranı çıkar;
+burada yönetici hesabını oluşturursunuz. Bu ekran yalnızca bir kez görünür. Diğer ekip üyelerini
+yönetici **Yönetim → Kullanıcılar**'dan ekler.
+
 Tarayıcıda size verilen adresi açın ve e-posta ile şifrenizle giriş yapın. Android uygulamasında
 ilk açılışta sunucu adresini de yazmanız istenir.
 

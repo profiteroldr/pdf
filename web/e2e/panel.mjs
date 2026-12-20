@@ -42,8 +42,24 @@ async function waitFor(fn, timeout = 90_000, label = "koşul") {
 }
 
 try {
-  // 1) Giriş
+  // 0) İlk kurulum: hiç kullanıcı yoksa yönetici hesabı panelden oluşturulur
   await page.goto(`${BASE}/`);
+  await page.waitForURL(/\/giris/);
+  await page.getByRole("button", { name: /Giriş yap|Yönetici hesabını oluştur/ }).waitFor();
+  if (await page.getByRole("button", { name: "Yönetici hesabını oluştur" }).count()) {
+    await shot("00-ilk-kurulum");
+    await page.getByLabel("Ad soyad").fill("Yusuf Test");
+    await page.getByLabel("E-posta").fill(EMAIL);
+    await page.getByLabel(/^Şifre \(en az/).fill(PASSWORD);
+    await page.getByLabel("Şifre (tekrar)").fill(PASSWORD);
+    await page.getByRole("button", { name: "Yönetici hesabını oluştur" }).click();
+    await page.getByRole("heading", { name: "Tüm belgeler" }).waitFor();
+    ok("İlk kurulum: yönetici hesabı panelden oluşturuldu");
+    await page.evaluate(() => localStorage.clear());
+    await page.goto(`${BASE}/`);
+  }
+
+  // 1) Giriş
   await page.waitForURL(/\/giris/);
   await page.getByLabel("E-posta").fill(EMAIL);
   await page.getByLabel("Şifre").fill("yanlis-sifre-1");

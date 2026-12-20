@@ -98,3 +98,34 @@ def test_cok_fazla_hatali_deneme_kilitler(client, db):
         assert r.status_code == 401
     r = client.post("/api/v1/auth/login", json={"email": "uye@example.com", "password": PASSWORD})
     assert r.status_code == 429
+
+
+def test_ilk_kurulum_yonetici_olusturur(client, db):
+    assert client.get("/api/v1/auth/setup").json() == {"needed": True}
+    r = client.post(
+        "/api/v1/auth/setup",
+        json={"email": "Yusuf@Example.com", "full_name": "Yusuf", "password": "kurulum-sifresi-1"},
+    )
+    assert r.status_code == 201, r.text
+    me = client.get("/api/v1/auth/me", headers=auth(r.json())).json()
+    assert me["email"] == "yusuf@example.com" and me["role"] == "admin"
+    assert client.get("/api/v1/auth/setup").json() == {"needed": False}
+    # İkinci kez çalışmaz: başkası yönetici olamaz
+    r = client.post(
+        "/api/v1/auth/setup",
+        json={"email": "kotu@example.com", "full_name": "X", "password": "baska-sifre-123"},
+    )
+    assert r.status_code == 409
+    login(client, "yusuf@example.com", "kurulum-sifresi-1")
+
+
+def test_ilk_kurulum_kullanici_varken_kapali(client, db):
+    make_user(db, "uye@example.com")
+    assert client.get("/api/v1/auth/setup").json() == {"needed": False}
+    r = client.post(
+        "/api/v1/auth/setup",
+        json={"email": "a@example.com", "full_name": "A", "password": "uzun-sifre-123"},
+    )
+    assert r.status_code == 409
+    r = client.post("/api/v1/auth/setup", json={"email": "a@example.com", "full_name": "A", "password": "kisa"})
+    assert r.status_code == 422

@@ -19,6 +19,16 @@ class LoginIn(BaseModel):
     password: str = Field(max_length=128)
 
 
+class SetupStatus(BaseModel):
+    needed: bool
+
+
+class SetupIn(BaseModel):
+    email: Email
+    full_name: str = Field(min_length=1, max_length=120)
+    password: str = PASSWORD_FIELD
+
+
 class RefreshIn(BaseModel):
     refresh_token: str
 

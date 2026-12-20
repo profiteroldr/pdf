@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { api, errorText, getServer, isNative, login, setServer } from "../api";
+import { api, errorText, getServer, isNative, login, setServer, setupAdmin, setupNeeded } from "../api";
 import { useApp } from "../app-context";
 import { Spinner } from "../components/ui";
 
@@ -9,11 +9,22 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
   const [server, setServerInput] = useState(getServer() || "https://");
+  const [setup, setSetup] = useState(false);
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const from = (location.state as { from?: string } | null)?.from || "/";
+
+  // Hiç kullanıcı yoksa ilk yönetici formunu göster (web'de; uygulamada sunucu adresi girildikten sonra).
+  useEffect(() => {
+    if (isNative && !getServer()) return;
+    setupNeeded()
+      .then(setSetup)
+      .catch(() => {});
+  }, []);
 
   if (user && !(isNative && !getServer())) return <Navigate to={from} replace />;
 
@@ -30,8 +41,18 @@ export default function Login() {
           throw new Error("Bu adreste sunucuya ulaşılamadı.");
         });
         await reloadSettings();
+        if (!setup && (await setupNeeded())) {
+          setSetup(true);
+          setBusy(false);
+          return;
+        }
       }
-      await login(email, password);
+      if (setup) {
+        if (password !== again) throw new Error("Şifreler eşleşmiyor.");
+        await setupAdmin(name, email, password);
+      } else {
+        await login(email, password);
+      }
       await reloadUser();
       navigate(from, { replace: true });
     } catch (err) {
@@ -50,6 +71,11 @@ export default function Login() {
           </span>
           <h1>{settings.app_name}</h1>
         </div>
+        {setup && (
+          <div className="notice">
+            <b>İlk kurulum.</b> Yönetici hesabınızı oluşturun. Bu ekran yalnızca bir kez görünür.
+          </div>
+        )}
         {isNative && (
           <label>
             Sunucu adresi
@@ -63,23 +89,43 @@ export default function Login() {
             />
           </label>
         )}
+        {setup && (
+          <label>
+            Ad soyad
+            <input autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
+          </label>
+        )}
         <label>
           E-posta
           <input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required />
         </label>
         <label>
-          Şifre
+          Şifre{setup && " (en az 10 karakter)"}
           <input
             type="password"
-            autoComplete="current-password"
+            autoComplete={setup ? "new-password" : "current-password"}
+            minLength={setup ? 10 : undefined}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
           />
         </label>
+        {setup && (
+          <label>
+            Şifre (tekrar)
+            <input
+              type="password"
+              autoComplete="new-password"
+              minLength={10}
+              value={again}
+              onChange={(e) => setAgain(e.target.value)}
+              required
+            />
+          </label>
+        )}
         {error && <div className="form-error">{error}</div>}
         <button className="btn primary block" disabled={busy}>
-          {busy ? <Spinner small /> : "Giriş yap"}
+          {busy ? <Spinner small /> : setup ? "Yönetici hesabını oluştur" : "Giriş yap"}
         </button>
       </form>
     </div>

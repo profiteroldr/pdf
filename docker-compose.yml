@@ -1,41 +1,24 @@
-# Kitap Tarama — canlı ortam (Coolify) ve yerel çalışma için ortak tanım.
-# Web paneli ve API aynı adresten (api servisi, port 8000) yayınlanır.
-# Yerelde portu açmak için: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+# Kitap Tarama — Coolify için hazır tanım. Hiçbir ortam değişkeni girmeden kurulur:
+#   - Veritabanı şifresi ve gizli anahtar Coolify tarafından otomatik üretilir
+#     (SERVICE_PASSWORD_64_POSTGRES, SERVICE_BASE64_64_SECRETKEY).
+#   - Alan adı otomatik atanır ve 8000 portuna yönlendirilir (SERVICE_URL_API_8000);
+#     Coolify'da api servisinin Domains alanından kendi alan adınızla değiştirebilirsiniz.
+#   - İlk yönetici hesabı, site ilk açıldığında panelden oluşturulur.
 #
-# Aşağıdaki değişkenleri Coolify kendiliğinden "Environment Variables" listesine ekler.
-# Ne yazılacağı: docs/kurulum.md → "Ortam değişkenleri".
-
-x-backend-env: &backend_env
-  APP_NAME: ${APP_NAME:-Kitap Tarama}
-  ENVIRONMENT: ${ENVIRONMENT:-production}
-  SECRET_KEY: ${SECRET_KEY}
-  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tarama}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tarama}
-  REDIS_URL: redis://redis:6379/0
-  STORAGE_DIR: /data
-  ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-30}
-  REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
-  INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
-  INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
-  INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-Yönetici}
-  BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
-  BACKUP_KEEP: ${BACKUP_KEEP:-7}
-  EXPORT_KEEP_DAYS: ${EXPORT_KEEP_DAYS:-7}
-  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
-  API_WORKERS: ${API_WORKERS:-2}
-  CORS_ORIGINS: ${CORS_ORIGINS:-}
+# Yerelde çalıştırmak için: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build
 
 services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-tarama}
-      POSTGRES_USER: ${POSTGRES_USER:-tarama}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: tarama
+      POSTGRES_USER: tarama
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U tarama -d tarama"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -54,14 +37,19 @@ services:
       retries: 5
 
   api:
-    build:
-      context: .
-      args:
-        OCR_LANGS: ${OCR_LANGS:-tur eng}
+    build: .
     image: kitap-tarama:latest
     restart: unless-stopped
     command: ["api"]
-    environment: *backend_env
+    environment:
+      - SERVICE_URL_API_8000
+      - SECRET_KEY=${SERVICE_BASE64_64_SECRETKEY}
+      - DATABASE_URL=postgresql+psycopg://tarama:${SERVICE_PASSWORD_64_POSTGRES}@postgres:5432/tarama
+      - REDIS_URL=redis://redis:6379/0
+      - STORAGE_DIR=/data
+      - BACKUP_INTERVAL_HOURS=${BACKUP_INTERVAL_HOURS:-24}
+      - BACKUP_KEEP=${BACKUP_KEEP:-7}
+      - MAX_UPLOAD_MB=${MAX_UPLOAD_MB:-25}
     volumes:
       - storage:/data
     expose:
@@ -76,26 +64,25 @@ services:
       interval: 15s
       timeout: 5s
       retries: 5
-      start_period: 20s
+      start_period: 30s
 
   worker:
-    build:
-      context: .
-      args:
-        OCR_LANGS: ${OCR_LANGS:-tur eng}
+    build: .
     image: kitap-tarama:latest
     restart: unless-stopped
     command: ["worker"]
-    environment: *backend_env
+    environment:
+      - SECRET_KEY=${SERVICE_BASE64_64_SECRETKEY}
+      - DATABASE_URL=postgresql+psycopg://tarama:${SERVICE_PASSWORD_64_POSTGRES}@postgres:5432/tarama
+      - REDIS_URL=redis://redis:6379/0
+      - STORAGE_DIR=/data
+      - BACKUP_INTERVAL_HOURS=${BACKUP_INTERVAL_HOURS:-24}
+      - BACKUP_KEEP=${BACKUP_KEEP:-7}
     volumes:
       - storage:/data
     depends_on:
       api:
         condition: service_healthy
-    # OCR işlemciyi yoğun kullanır. Aynı anda çalışacak iş sayısını artırmak için
-    # WORKER_REPLICAS değerini yükseltin (her biri ~1 çekirdek ve ~0,5-1 GB RAM kullanır).
-    deploy:
-      replicas: ${WORKER_REPLICAS:-1}
 
 volumes:
   pg_data:

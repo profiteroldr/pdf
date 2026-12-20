@@ -47,6 +47,15 @@ class Settings(BaseSettings):
     # Android uygulamasının adresi (https://localhost) her zaman izinlidir.
     cors_origins: str = ""
 
+    @field_validator("secret_key", mode="before")
+    @classmethod
+    def _secret(cls, v: str | None) -> str:
+        if not v or len(v) < 32:
+            raise ValueError(
+                "SECRET_KEY eksik veya kısa (en az 32 karakter). Nasıl üretileceği: docs/kurulum.md"
+            )
+        return v
+
     @field_validator("database_url")
     @classmethod
     def _psycopg_driver(cls, v: str) -> str:

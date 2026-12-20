@@ -1,6 +1,28 @@
 # Kitap Tarama — canlı ortam (Coolify) ve yerel çalışma için ortak tanım.
 # Web paneli ve API aynı adresten (api servisi, port 8000) yayınlanır.
 # Yerelde portu açmak için: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d
+#
+# Aşağıdaki değişkenleri Coolify kendiliğinden "Environment Variables" listesine ekler.
+# Ne yazılacağı: docs/kurulum.md → "Ortam değişkenleri".
+
+x-backend-env: &backend_env
+  APP_NAME: ${APP_NAME:-Kitap Tarama}
+  ENVIRONMENT: ${ENVIRONMENT:-production}
+  SECRET_KEY: ${SECRET_KEY}
+  DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tarama}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tarama}
+  REDIS_URL: redis://redis:6379/0
+  STORAGE_DIR: /data
+  ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-30}
+  REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-30}
+  INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-}
+  INITIAL_ADMIN_PASSWORD: ${INITIAL_ADMIN_PASSWORD:-}
+  INITIAL_ADMIN_NAME: ${INITIAL_ADMIN_NAME:-Yönetici}
+  BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+  BACKUP_KEEP: ${BACKUP_KEEP:-7}
+  EXPORT_KEEP_DAYS: ${EXPORT_KEEP_DAYS:-7}
+  MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
+  API_WORKERS: ${API_WORKERS:-2}
+  CORS_ORIGINS: ${CORS_ORIGINS:-}
 
 services:
   postgres:
@@ -9,7 +31,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-tarama}
       POSTGRES_USER: ${POSTGRES_USER:-tarama}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD gerekli}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     volumes:
       - pg_data:/var/lib/postgresql/data
     healthcheck:
@@ -32,15 +54,14 @@ services:
       retries: 5
 
   api:
-    build: .
+    build:
+      context: .
+      args:
+        OCR_LANGS: ${OCR_LANGS:-tur eng}
     image: kitap-tarama:latest
     restart: unless-stopped
     command: ["api"]
-    env_file: .env
-    environment: &backend_env
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-tarama}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tarama}
-      REDIS_URL: redis://redis:6379/0
-      STORAGE_DIR: /data
+    environment: *backend_env
     volumes:
       - storage:/data
     expose:
@@ -58,11 +79,13 @@ services:
       start_period: 20s
 
   worker:
-    build: .
+    build:
+      context: .
+      args:
+        OCR_LANGS: ${OCR_LANGS:-tur eng}
     image: kitap-tarama:latest
     restart: unless-stopped
     command: ["worker"]
-    env_file: .env
     environment: *backend_env
     volumes:
       - storage:/data

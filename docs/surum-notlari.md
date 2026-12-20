@@ -1,5 +1,13 @@
 # Sürüm notları
 
+## 1.0.1
+
+- Coolify kurulumu adım adım yazıldı: her ortam değişkeni için ne yazılacağı ve Runtime / Buildtime /
+  Literal ayarları (docs/kurulum.md → 2.3).
+- `docker-compose.yml` tüm değişkenleri açıkça listeliyor; Coolify bunları kendiliğinden gösteriyor.
+- `SECRET_KEY` eksikse açık bir Türkçe hata mesajı veriliyor.
+- `OCR_LANGS` ile ek OCR dilleri Coolify'dan seçilebiliyor.
+
 ## 1.0.0
 
 Tüm aşamalar tamamlandı.

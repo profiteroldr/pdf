@@ -1,0 +1,23 @@
+# Sürümler test edilmiş sürümlere sabitlenmiştir; güncelleme bilinçli yapılmalıdır.
+fastapi==0.168.3
+uvicorn[standard]==0.54.0
+SQLAlchemy==2.1.10
+alembic==1.20.1
+psycopg[binary]==3.3.10
+pydantic-settings==2.16.4
+email-validator==2.4.0
+PyJWT==2.15.0
+argon2-cffi==25.1.0
+python-multipart==0.0.32
+redis==8.2.1
+rq==3.1.0
+
+# Görüntü işleme
+numpy==2.5.3
+opencv-python-headless==5.0.0.93
+pillow==13.0.0
+pillow-heif==1.9.0
+
+# OCR çıktıları ve dışa aktarma
+pypdf==6.17.0
+python-docx==1.2.0

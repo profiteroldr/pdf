@@ -1,0 +1,19 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.idea/
+.vscode/
+.DS_Store
+
+# Flutter / Android (Aşama 4)
+mobile/build/
+mobile/.dart_tool/
+*.apk
+*.jks
+key.properties
+
+# Web (Aşama 3)
+web/node_modules/
+web/dist/
